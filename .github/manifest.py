@@ -13,8 +13,8 @@ for block in git("log", "-10", "--no-renames", "--name-status", "--date=short", 
     title, *rows = block.strip().splitlines()
     for row in rows:
         status, _, path = row.partition("\t")
-        if path.startswith("mods/"):
-            title += f"\n   {marks.get(status, '~')}: {path[5:]}"
+        if path.startswith(("mods/", "mods_extra/")):
+            title += f"\n   {marks.get(status, '~')}: {path.split('/', 1)[1]}"
     news.append(title)
 with open("/tmp/manifest.json", "w", encoding="utf-8") as out:
     json.dump({"head": git("rev-parse", "HEAD").strip(), "files": files, "news": "\n\n".join(news)}, out, ensure_ascii=False)
