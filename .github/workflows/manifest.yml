@@ -1,0 +1,22 @@
+name: manifest
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 .github/manifest.py
+      - run: |
+          cd "$(mktemp -d)"
+          cp /tmp/manifest.json .
+          git init -q -b manifest
+          git add manifest.json
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm manifest
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" manifest
