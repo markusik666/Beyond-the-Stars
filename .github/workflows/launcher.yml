@@ -1,0 +1,32 @@
+name: launcher
+on:
+  push:
+    branches: [main]
+    paths: ["launcher/**", ".github/workflows/launcher.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: launcher
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install minecraft-launcher-lib==8.0 pyinstaller pillow
+      - run: |
+          sed -i "s/^BUILD = 0.*/BUILD = ${{ github.run_number }}/" launcher.py
+          ICON=""
+          if [ -f icon.png ]; then ICON="--icon icon.png"; fi
+          pyinstaller --onefile --noconsole --name BtSLauncher $ICON --collect-all minecraft_launcher_lib launcher.py
+          echo "${{ github.run_number }} $(sha256sum dist/BtSLauncher.exe | cut -c1-64)" > dist/version.txt
+      - run: |
+          gh release view launcher >/dev/null 2>&1 || gh release create launcher --title "BtS Launcher" --notes "Лаунчер Beyond the Stars"
+          gh release upload launcher dist/BtSLauncher.exe dist/version.txt --clobber
